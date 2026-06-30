@@ -1,0 +1,74 @@
+version: 2026-05-07
+module: livestock_unit_conversion
+purpose: >
+  Convert animal heads to sheep units for grazing-pressure construction.
+  Main Phase 5 baseline spatialization uses species with GLW4 2020 gridded
+  weights: cattle, sheep, and goats.
+
+unit_name: sheep_unit
+pixel_area_km2: 1.0
+
+activity_data_source:
+  citation: "National Bureau of Statistics of China and provincial statistical yearbooks for Inner Mongolia, Xinjiang, Gansu, and Qinghai, 2001-2024 livestock inventory tables."
+  province_yearbook_page_hints_2023:
+    inner_mongolia: "Inner Mongolia Statistical Yearbook 2023, pp. 180-185"
+    gansu: "Gansu Statistical Yearbook 2023, pp. 142-147"
+    qinghai: "Qinghai Statistical Yearbook 2023, pp. 130-134"
+    xinjiang: "Xinjiang Statistical Yearbook 2023, pp. 150-155"
+  province_scope_note: "Confirmed active study area: Inner Mongolia west subset, Xinjiang, Gansu, and Qinghai; Tibet is not part of the current project boundary."
+  current_compiled_panel: "data_processed/livestock/livestock_inventory_province_2001_2024_interim.csv"
+  main_model_variables:
+    - cattle_end_head_10k
+    - sheep_end_head_10k
+    - goat_end_head_10k
+    - sheep_goat_end_head_10k
+  unit_conversion_note: "Original 10k head/count records are converted to head before sheep-unit accounting."
+  remaining_source_gap: "Official yearbook table/page harvesting is no longer treated as a finish-line blocker by user decision on 2026-05-10. Keep local AskCI/OweiData source manifests for reproducibility, and cite the NBS/provincial-yearbook source family plus relevant livestock-emission literature in the manuscript."
+  known_noncore_gaps:
+    - "cattle and pig slaughter missing for 2019-2024"
+    - "sheep/goat slaughter missing for 2021-2024"
+    - "husbandry gross output missing for 2001-2009"
+  west_inner_mongolia_guardrail: "For 2026-05-10 closeout, use GLW density share and grassland fraction weights for the western Inner Mongolia subset; do not allocate the whole autonomous-region total to the study area. City-level livestock data remain an optional future refinement."
+  sheep_goat_split_rule:
+    current_rule: "Use separate sheep and goat records where available. When only sheep_goat_end_head_10k is available, keep the combined sheep_goat activity for SU accounting because sheep and goats both equal 1 SU/head; for animal-specific emissions, split using the nearest available province-year sheep/goat ratio or province median ratio, and record the imputation flag."
+    final_lock_needed: "Locked for current closeout: keep combined sheep_goat for SU accounting and use the available sheep/goat split or province median split for H3 animal-specific EF accounting when needed."
+
+conversion_factors:
+  cattle:
+    sheep_unit_per_head: 5.0
+    spatial_weight: GLW4-2020.D-DA.CTL.tif
+    included_in_2020_spatial_baseline: true
+  sheep:
+    sheep_unit_per_head: 1.0
+    spatial_weight: GLW4-2020.D-DA.SHP.tif
+    included_in_2020_spatial_baseline: true
+  goat:
+    sheep_unit_per_head: 1.0
+    spatial_weight: GLW4-2020.D-DA.GTS.tif
+    included_in_2020_spatial_baseline: true
+  horse:
+    sheep_unit_per_head: 6.0
+    spatial_weight: null
+    included_in_2020_spatial_baseline: false
+    note: "No GLW4 horse raster in current package; retain in tabular accounting until a spatial proxy is chosen."
+  pig:
+    sheep_unit_per_head: 0.0
+    spatial_weight: GLW4-2020.D-DA.PGS.tif
+    included_in_2020_spatial_baseline: false
+    note: "Not treated as grazing pressure in Phase 5 soil-carbon module."
+
+spatialization:
+  baseline_year: 2020
+  allocation_domain: "MCD12Q1 main grassland fraction > 0.05 within study-area mask"
+  province_scaling_rule: >
+    First scale province inventory to the study-area intersection using the
+    GLW density share inside the study-area portion of each province relative
+    to the full province extent represented in the 1 km template. Then allocate
+    that study-area inventory to grassland pixels using GLW density multiplied
+    by grassland fraction.
+  intensity_metric: "sheep_unit_per_grassland_km2"
+  guardrail: >
+    The Inner Mongolia value is no longer forced wholesale into western Inner
+    Mongolia; it is scaled by GLW density share. This GLW/grassland weighting
+    rule is locked for current closeout. A city-level split remains an optional
+    later improvement.

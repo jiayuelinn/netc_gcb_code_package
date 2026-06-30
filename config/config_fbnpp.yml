@@ -1,0 +1,81 @@
+version: 2026-05-07
+module: dynamic_fbnpp
+purpose: >
+  Convert grassland NPP into ANPP and BNPP using either a fixed belowground
+  allocation fraction or a precipitation-sensitive fBNPP relationship. This
+  is an H1 carbon-gain module, not a NetC result.
+
+source:
+  primary_reference: "Sun J., Yan Y., Zhang B., Liu W., Dou S., Wang X., Huang J., Chen D., Wang C., Han X., Pan Q. 2024. Changes in productivity partitioning induced by precipitation extremes increase inaccuracy of grassland carbon estimation. Global Change Biology 30:e17404. DOI:10.1111/gcb.17404"
+  local_evidence_status: "final citation details recorded; Table S4 long-term observational linear fBNPP-precipitation coefficients extracted and entered from supplementary material and source workbook"
+  coefficient_source_tables: "Supplementary Tables S1-S2 and S3-S6 report regression coefficients, SE, R2, model forms, and AIC comparisons across the 100-500 mm growing-season precipitation gradient."
+  model_selection_rule: "Use the function selected by AIC; if delta AIC < 2, use the simplest adequate model, usually linear."
+  fbnpp_definition: "BNPP/NPP, the fraction of net primary productivity allocated belowground"
+  relationship_summary: "fBNPP declines with increasing precipitation across an experimental precipitation gradient."
+  site_scope: "Inner Mongolia grassland; long-term observation context reported as 34 years"
+  precipitation_definition: "growing-season precipitation, May-October"
+  experimental_precipitation_gradient_mm: [100, 150, 200, 275, 300, 350, 400, 450, 500]
+  precipitation_range_mm_growing_season:
+    min: 100
+    max: 500
+  extrapolation_policy: "clip precipitation to the stated range before applying the response function"
+
+fixed_fbnpp:
+  value: 0.55
+  uncertainty:
+    distribution: triangular
+    low: 0.45
+    mode: 0.55
+    high: 0.65
+  note: "Working fixed-ratio baseline; replace with locally preferred literature value if later chosen."
+
+dynamic_fbnpp:
+  relationship: "linear"
+  formula: "fBNPP = intercept + slope_per_mm * clipped_growing_season_precip_mm"
+  selected_model_source:
+    supplementary_table: "Table S4"
+    dataset_sheet: "BNPP_data_2024_version3.xlsx / Long-term observational study"
+    model_scope: "34-year long-term observational study"
+    aic_selection: "Linear AIC=-77.99, exponent AIC=-77.91, logarithmic AIC=-77.20; delta AIC < 2, so the simpler linear model is selected."
+  locked_values:
+    intercept: 0.5962587139
+    slope_per_mm: -0.0004086968489
+    intercept_se: 0.04841234183
+    slope_se: 0.0001590755413
+    intercept_95ci: [0.4976460006, 0.6948714272]
+    slope_95ci: [-0.0007327231231, -0.00008467057477]
+    r2_raw_ols: 0.1710013713
+    r2_reported_table_s4: 0.17
+    p_slope_raw_ols: 0.01505845298
+    p_value_reported_table_s4: "<0.05"
+    aic_reported_table_s4: -77.99
+    n_observations: 34
+    implied_fbnpp_at_100mm: 0.5553890290
+    implied_fbnpp_at_500mm: 0.3919102894
+  precipitation_experiment_crosscheck:
+    supplementary_table: "Table S3"
+    selected_overall_linear_equation_reported: "y = -0.0002 x + 0.56"
+    r2_reported: 0.16
+    p_value_reported: "<0.05"
+    aic_reported: -66.80
+    note: "Experimental-gradient result has the same negative direction but is retained as supporting/sensitivity evidence; the current model uses Table S4 long-term observational coefficients."
+  uncertainty:
+    distribution: multivariate_normal_from_table_s4_ols
+    intercept_sd: 0.04841234183
+    slope_per_mm_sd: 0.0001590755413
+    covariance_status: "not entered; sample OLS covariance can be recomputed from BNPP_data_2024_version3.xlsx if joint draws are needed"
+    lower_bound: 0.20
+    upper_bound: 0.85
+  note: >
+    The main Table S4 linear coefficient lock is now entered. If the final
+    manuscript instead chooses the precipitation-gradient experimental model
+    from Table S3, update the selected_model_source and locked_values before
+    rerunning Phase 9 Monte Carlo.
+
+final_lock_required_fields:
+  - covariance_between_intercept_and_slope_if_joint_sampling_is_required
+  - final_choice_between_Table_S4_long_term_main_and_Table_S3_experiment_sensitivity
+
+outputs:
+  compare_on_sample_table: "outputs/phase4_fbnpp/phase4_fixed_vs_dynamic_fbnpp_sample_comparison.csv"
+  readme: "outputs/phase4_fbnpp/phase4_fbnpp_framework_summary.md"

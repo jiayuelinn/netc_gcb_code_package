@@ -1,0 +1,206 @@
+version: 2026-05-07
+purpose: >
+  Initial uncertainty structure for propagating NetC uncertainty. NetC must
+  report when, where, and with what uncertainty grassland carbon gains are
+  offset by grazing soil carbon loss and livestock CH4/N2O emissions.
+
+monte_carlo:
+  random_seed: 20260428
+  minimum_runs: 1000
+  target_runs: 10000
+  report_quantiles: [0.05, 0.5, 0.95]
+  sensitivity_quantiles: [0.025, 0.5, 0.975]
+
+units:
+  carbon_stock_balance: "tC yr-1"
+  climate_impact: "tCO2e yr-1"
+  conversion_C_to_CO2: 3.6666666667
+
+parameters:
+  gcm_ensemble:
+    role: "Future climate forcing uncertainty for H4/H5"
+    inventory: "outputs/checks/cmip6_gcm_ensemble_inventory.csv"
+    sampling_rule: "sample available GCM members within each target SSP; preserve SSP370 ensemble-size caveat"
+    ensemble_sizes:
+      SSP126: 8
+      SSP245: 8
+      SSP370: 7
+      SSP585: 8
+    status: "historical CMIP6 downloads complete; model-specific ERA5-Land delta mapping implemented; residual correction uncertainty not yet parameterized"
+
+  cmip6_bias_correction:
+    role: "Uncertainty introduced by historical bias correction"
+    distribution: normal_multiplier_placeholder
+    mean_multiplier: 1.0
+    sd_multiplier: 0.05
+    status: "delta mapping complete for current screening; stronger gridded quantile mapping remains optional"
+
+  fbnpp:
+    role: "NPP partitioning into ANPP and BNPP for H1 carbon-gain module"
+    config_file: "config_fbnpp.yml"
+    primary_reference: "Sun J. et al. 2024. Changes in productivity partitioning induced by precipitation extremes increase inaccuracy of grassland carbon estimation. Global Change Biology 30:e17404. DOI:10.1111/gcb.17404"
+    definition: "fBNPP = BNPP/NPP"
+    precipitation_context: "Inner Mongolia grassland growing-season precipitation, May-October, 100-500 mm experimental gradient"
+    final_coefficient_source: "Sun et al. Table S4 long-term observational study selected as main model; Table S3 precipitation-gradient experiment retained as supporting/sensitivity evidence"
+    fixed_fraction:
+      distribution: triangular
+      low: 0.45
+      mode: 0.55
+      high: 0.65
+    dynamic_relationship:
+      distribution: multivariate_normal_from_table_s4_ols
+      intercept_mean: 0.5962587139
+      intercept_sd: 0.04841234183
+      slope_per_mm_mean: -0.0004086968489
+      slope_per_mm_sd: 0.0001590755413
+      intercept_95ci: [0.4976460006, 0.6948714272]
+      slope_per_mm_95ci: [-0.0007327231231, -0.00008467057477]
+      r2: 0.1710013713
+      aic_reported_table_s4: -77.99
+      bounds: [0.20, 0.85]
+      precipitation_clip_mm_growing_season: [100, 500]
+      status: "Table S4 long-term observational coefficients, SE, 95% CI, R2 and reported AIC entered; covariance only needed if joint parameter draws are implemented"
+
+  vegetation_carbon_conversion:
+    role: "Convert NPP-derived ANPP/BNPP carbon inputs into vegetation-carbon-stock proxies for H1"
+    config_file: "config_grass_carbon.yml"
+    mod17_npp_carbon_conversion_factor:
+      value: 1.0
+      status: "MOD17 NPP is already kgC m-2 yr-1"
+    biomass_carbon_fraction:
+      distribution: triangular_placeholder
+      low: 0.45
+      mode: 0.475
+      high: 0.50
+      status: "only used if future biomass dry-matter products are introduced"
+    vegetation_stock_turnover:
+      aboveground_residence_time_year: {distribution: triangular_placeholder, low: 0.5, mode: 1.0, high: 1.5}
+      belowground_residence_time_year: {distribution: triangular_placeholder, low: 1.0, mode: 2.0, high: 3.0}
+      status: "working prior; not final inference coefficients"
+
+  npp_model:
+    role: "Remote-sensing/model error for grassland productivity"
+    distribution: empirical_residual
+    model: "RandomForestRegressor baseline"
+    residual_source: "outputs/phase4_npp_model/phase4_npp_rf_spatial_cv_predictions.csv"
+    metrics_source: "outputs/phase4_npp_model/phase4_npp_rf_baseline_metrics.csv"
+    spatial_cv_100km_mean:
+      r2: 0.945
+      rmse_kgC_m2_yr: 0.0260
+      mae_kgC_m2_yr: 0.0180
+      oob_r2_train: 0.954
+    sampling_rule: "sample RF spatial-CV residuals by year or eco-climatic stratum once strata are defined"
+    status: "initial RF spatial-CV error available; XGBoost/VPM comparison pending"
+
+  soilgrids_soc_bd:
+    role: "Baseline soil carbon stock and bulk density uncertainty for H2"
+    primary_reference: "Poggio L. et al. 2021. SoilGrids 2.0: Global gridded soil information based on machine learning. Soil 7:217-235. DOI:10.5194/soil-7-217-2021"
+    data_version: "SoilGrids 2.0 / ISRIC"
+    scs_summary: "outputs/checks/phase5_soil_carbon_baseline_scs_summary.csv"
+    depth_comparison: "outputs/checks/phase5_soil_carbon_depth_comparison.csv"
+    stock_formula: "SCS_layer = (SOC_g_kg / 1000) * BD_kg_m3 * depth_m"
+    source_layers:
+      - "SoilGrids Q0.05"
+      - "SoilGrids Q0.5"
+      - "SoilGrids Q0.95"
+      - "SoilGrids uncertainty"
+    sampling_rule: "sample SCS by depth from SoilGrids Q0.05/Q0.5/Q0.95 rasters using quantile-derived triangular distributions; preserve 0-30cm and 0-100cm as separate sensitivity depths"
+    depths: ["0-30cm", "0-100cm"]
+    grassland_weighted_mean_kgC_m2:
+      0-30cm: 8.590
+      0-100cm: 19.285
+    grassland_weighted_total_MtC:
+      0-30cm: 14203.3
+      0-100cm: 31886.8
+    depth_ratio_0_100_to_0_30: 2.275
+    status: "SCS quantile rasters and grassland-weighted summaries available; final Monte Carlo sampler still pending"
+
+  grazing_response:
+    role: "Convert livestock/grazing intensity to soil carbon loss"
+    primary_reference: "Ren S. et al. 2024. Historical impacts of grazing on carbon stocks and climate mitigation opportunities. Nature Climate Change 14:380-386. DOI:10.1038/s41558-024-01957-9"
+    dataset_reference: "Ren, Shuai. 2024. Data and code for Historical impacts of grazing on carbon stocks and climate mitigation opportunities. figshare. DOI:10.6084/m9.figshare.21972521.v2"
+    config_file: "config_grazing_response.yml"
+    extraction_note: "outputs/checks/phase5_grazing_response_ren2024_extraction.md"
+    response_variable: "LRR converted to percent change in SCS, then to absolute SCS loss"
+    distribution: "class-specific triangular working prior"
+    class_percent_change_source: "config_grazing_response.yml"
+    modifiers:
+      - "grazing intensity class"
+      - "temperature"
+      - "precipitation"
+      - "soil texture"
+      - "baseline SCS"
+      - "soil depth"
+    bridge_rule_current: "map sheep-unit/km2 to local light/moderate/heavy classes; this class bridge is locked as the 2026-05-10 closeout screening rule"
+    final_model_option: "quadratic meta-regression for topsoil 0-30 cm and subsoil 30-100 cm with 95% CI remains an optional future enhancement if exact coefficients are extracted"
+    status: "paper and dataset citations recorded; class/depth effect sizes entered; class bridge locked for current closeout"
+
+  emission_factors:
+    role: "Livestock CH4/N2O emission factor uncertainty for H3"
+    primary_references:
+      - "China provincial GHG inventory guideline / low-carbon provincial GHG inventory guidance, including NDRC-style provincial inventory factor tables where applicable."
+      - "IPCC 2006 Guidelines for National Greenhouse Gas Inventories, Volume 4, Chapter 10."
+      - "IPCC 2019 Refinement to the 2006 IPCC Guidelines, Volume 4, Chapter 10."
+    main_factor_table: "data_processed/emissions/livestock_emission_factor_main_aggregated.csv"
+    sampling_rule: "use factor min/mean/max across main feeding-system/stage rows as triangular proxy until herd-structure weights are available"
+    processes:
+      - "enteric_fermentation CH4"
+      - "manure_management CH4"
+      - "manure_management_direct N2O"
+      - "manure_management_indirect N2O"
+    remaining_gap: "formal page-level EF audit is no longer a current closeout blocker. Use the current China/IPCC mass-balance EF table for screening; cite Wang et al. 2025 as livestock-emission intensity context only."
+    supplementary_intensity_reference:
+      citation: "Wang F., Pei X., Zhou L. 2025. Trend and inequality in livestock CO2 emission intensity: Evidence from 341 prefecture-level cities in China (2006-2022). Environmental Research 284:122209. DOI:10.1016/j.envres.2025.122209"
+      role: "economic/emission-intensity context or validation, not the current H3 mass-balance emission-factor source"
+      formula: "CE = (CH4_enteric + CH4_manure) * 25 + N2O_manure * 298; CEI = CE / GDP_livestock"
+      trend: "2006-2022 average CEI decline of 5.1% yr-1"
+
+  gwp:
+    role: "CO2e conversion sensitivity"
+    main:
+      assessment: "IPCC AR6 GWP100"
+      CH4: 27.2
+      N2O: 273.0
+    sensitivity:
+      AR5_GWP100:
+        CH4: 28.0
+        N2O: 265.0
+      AR4_GWP100:
+        CH4: 25.0
+        N2O: 298.0
+
+  livestock_activity:
+    role: "Historical and future livestock activity uncertainty"
+    historical_inventory:
+      source: "data_processed/livestock/livestock_inventory_province_2001_2024_interim.csv"
+      distribution: normal_multiplier_placeholder
+      sd_multiplier: 0.10
+      status: "provincial inventory complete for stock; official page-level yearbook audit waived for closeout; west Inner Mongolia handled by GLW/grassland weighting unless city-level data are later added"
+    spatial_downscaling:
+      source: "GLW4 2020 density weights"
+      alternatives:
+        - "GLW-only weights"
+        - "GLW x grassland fraction weights"
+        - "province-uniform grassland weights"
+      status: "2020 GLW x grassland baseline implemented and locked for current closeout; city-level livestock split remains optional future refinement"
+    future_scenarios:
+      source: "data_interim/iam/iam_livestock_pressure_scalers_selected_2030_2100.csv"
+      explicit_assumption_config: "config_future_livestock_activity.yml"
+      activity_envelope: "outputs/checks/phase8_future_livestock_activity_envelope_2030_2100_snapshots.csv"
+      sampling_rule: "sample across IAM/scenario members within each target SSP, preserving mapping tier labels"
+      status: "SSP370/SSP585 have fewer IAM members; report this as scenario-sample uncertainty"
+
+  land_use:
+    role: "Future grassland area uncertainty"
+    scenarios:
+      - "fixed grassland area"
+      - "low land-use-change"
+      - "high land-use-change"
+      - "urban-pressure covariate"
+    source_decision: "outputs/checks/future_land_use_source_decision.md"
+    status: "scenario envelope defined; 1 km future LULC download/processing pending"
+
+outputs:
+  historical_netc_quantiles: "outputs/uncertainty/historical_netc_quantiles/"
+  future_netc_quantiles: "outputs/uncertainty/future_netc_quantiles/"
+  sensitivity_tables: "outputs/uncertainty/sensitivity_tables/"

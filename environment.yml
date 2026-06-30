@@ -1,0 +1,24 @@
+name: netc-gcb
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pandas
+  - numpy
+  - scipy
+  - scikit-learn
+  - matplotlib
+  - seaborn
+  - rasterio
+  - geopandas
+  - shapely
+  - pyproj
+  - xarray
+  - netcdf4
+  - requests
+  - pyyaml
+  - openpyxl
+  - python-docx
+  - pip
+  - pip:
+      - cdsapi

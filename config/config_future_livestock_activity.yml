@@ -1,0 +1,96 @@
+version: 0.1
+status: working_prior_for_phase8
+purpose: >
+  Explicit assumptions for self-built future livestock activity, emission
+  intensity, and grazing management scenarios. These are not observations and
+  must be sampled in uncertainty analysis before final NetC claims.
+
+baseline:
+  livestock_activity_anchor_year: 2020
+  latest_observed_diagnostic_year: 2024
+  baseline_source: outputs/checks/phase8_historical_livestock_baseline_relation.csv
+  future_activity_envelope_source: outputs/checks/phase8_future_livestock_activity_envelope_2030_2100_snapshots.csv
+  baseline_2020_sheep_units: 253388408.60313576
+  latest_2024_sheep_units: 286304697.91199887
+  note: >
+    IAM livestock pressure scalers are relative to 2020, so 2020 is the
+    projection anchor. The 2024 value is retained as a latest-observed
+    diagnostic and can be used in sensitivity tests.
+
+demand_growth:
+  primary_source: data_interim/iam/iam_livestock_pressure_scalers_selected_2030_2100.csv
+  summary_source: outputs/checks/phase8_future_livestock_activity_envelope_2030_2100_snapshots.csv
+  rule: >
+    Use IAM livestock pressure scaler members within each target SSP to produce
+    P05/P50/P95 future sheep-unit envelopes. Preserve member-count differences
+    across SSPs as scenario uncertainty.
+  caveats:
+    - SSP370 and SSP585 have fewer IAM members than SSP245.
+    - Local GDP, population, grassland area, and urban replacement covariates
+      are diagnostic/allocation covariates, not independent causal forecasts.
+
+emission_intensity:
+  baseline_emission_factor_table: data_processed/emissions/livestock_emission_factor_main_aggregated.csv
+  baseline_year: 2020
+  interpretation: >
+    Multipliers scale process-level emission factors relative to the 2020
+    Phase 6 accounting factors. They encode technology, diet, manure handling,
+    and management improvements as a working prior. Values below 1 mean lower
+    emission intensity per head.
+  target_year_multipliers:
+    ssp126:
+      mitigation_story: strong low-carbon husbandry improvement
+      enteric_ch4: {2030: 0.93, 2050: 0.78, 2070: 0.64, 2100: 0.48}
+      manure_ch4: {2030: 0.90, 2050: 0.70, 2070: 0.56, 2100: 0.40}
+      manure_n2o: {2030: 0.95, 2050: 0.84, 2070: 0.74, 2100: 0.62}
+    ssp245:
+      mitigation_story: moderate improvement
+      enteric_ch4: {2030: 0.97, 2050: 0.88, 2070: 0.80, 2100: 0.70}
+      manure_ch4: {2030: 0.95, 2050: 0.82, 2070: 0.72, 2100: 0.60}
+      manure_n2o: {2030: 0.98, 2050: 0.92, 2070: 0.86, 2100: 0.78}
+    ssp370:
+      mitigation_story: weak improvement and high livestock pressure
+      enteric_ch4: {2030: 1.00, 2050: 1.00, 2070: 0.98, 2100: 0.95}
+      manure_ch4: {2030: 1.00, 2050: 1.00, 2070: 0.98, 2100: 0.95}
+      manure_n2o: {2030: 1.00, 2050: 1.00, 2070: 0.99, 2100: 0.97}
+    ssp585:
+      mitigation_story: high-income technology improvement but large demand pressure
+      enteric_ch4: {2030: 0.98, 2050: 0.90, 2070: 0.82, 2100: 0.72}
+      manure_ch4: {2030: 0.96, 2050: 0.84, 2070: 0.74, 2100: 0.62}
+      manure_n2o: {2030: 0.99, 2050: 0.94, 2070: 0.88, 2100: 0.80}
+  uncertainty_rule:
+    distribution: triangular_multiplier_around_mode
+    low_is_stronger_mitigation: true
+    relative_width_by_process:
+      enteric_ch4: 0.15
+      manure_ch4: 0.20
+      manure_n2o: 0.12
+    clamp_min: 0.25
+    clamp_max: 1.15
+
+grazing_management:
+  interpretation: >
+    Soft caps and pressure modifiers are management assumptions for future
+    grazing intensity. They are not yet applied to the Phase 8.4 IAM envelope;
+    they should be applied in the future spatial grazing-loss and NetC step.
+  scenarios:
+    ssp126:
+      management_story: ecological restoration and stocking-rate control
+      soft_cap_su_per_grass_km2: 180
+      over_cap_loss_response_multiplier: 0.75
+    ssp245:
+      management_story: moderate stocking-rate control
+      soft_cap_su_per_grass_km2: 220
+      over_cap_loss_response_multiplier: 0.90
+    ssp370:
+      management_story: weak management and higher degradation risk
+      soft_cap_su_per_grass_km2: 320
+      over_cap_loss_response_multiplier: 1.15
+    ssp585:
+      management_story: technical intensification with persistent grassland pressure
+      soft_cap_su_per_grass_km2: 260
+      over_cap_loss_response_multiplier: 1.00
+
+outputs:
+  phase8_activity_report: outputs/checks/phase8_future_livestock_activity_baseline_report.md
+  future_emissions_next_step: outputs/checks/phase8_future_livestock_emissions_envelope_2030_2100_snapshots.csv

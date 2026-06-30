@@ -1,0 +1,41 @@
+# credentials and local configuration
+.cdsapirc
+.env
+*.pem
+*.key
+*_token*
+*_password*
+
+# large data products
+data/raw/**
+data/interim/**
+data/processed/**
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+*.tif
+*.tiff
+*.nc
+*.zip
+*.7z
+*.hdf
+*.h5
+*.shp
+*.dbf
+*.shx
+*.gpkg
+
+# local runtimes and caches
+.venv/
+.python_packages*/
+node_modules/
+__pycache__/
+*.pyc
+.cache/
+
+# manuscript/private working files
+*.docx
+*.doc
+*.pdf
+~$*
+logs/*.log

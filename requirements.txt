@@ -1,0 +1,17 @@
+pandas
+numpy
+scipy
+scikit-learn
+matplotlib
+seaborn
+rasterio
+geopandas
+shapely
+pyproj
+xarray
+netCDF4
+requests
+cdsapi
+PyYAML
+openpyxl
+python-docx

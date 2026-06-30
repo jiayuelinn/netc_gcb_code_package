@@ -1,0 +1,29 @@
+version: '2026-05-07'
+source_raster: "data/processed/livestock/grazing_intensity_sheep_unit_per_grassland_km2_2020.tif"
+unit: sheep unit per grassland km2
+method: data_driven_terciles_from_2020_study_area_grassland_pixels
+status: initial thresholds; replace or sensitivity-test with literature thresholds
+  before final H2 inference
+thresholds:
+  light:
+    class_id: 1
+    min: 0.0
+    max: 67.71349440989923
+  moderate:
+    class_id: 2
+    min: 67.71349440989923
+    max: 146.5476842888785
+  heavy:
+    class_id: 3
+    min: 146.5476842888785
+    max: 4088.47216796875
+quantiles:
+  p05: 20.724074172973634
+  p25: 50.572134017944336
+  p33: 67.71349440989923
+  p50: 103.57934951782227
+  p67: 146.5476842888785
+  p75: 181.15675735473633
+  p95: 484.6082015991207
+guardrail: Grazing intensity classes support H2 soil-carbon-loss modeling only; they
+  do not by themselves prove net climate benefit or loss.

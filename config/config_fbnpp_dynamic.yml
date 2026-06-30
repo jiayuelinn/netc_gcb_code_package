@@ -1,0 +1,68 @@
+module: dynamic_fbnpp
+version: 0.1
+status: operational_prior_pending_final_sun2024_coefficient_extraction
+storyline_role: >
+  H1 allocation module. Greening and higher NPP are not automatically durable
+  carbon gains because precipitation-sensitive aboveground/belowground
+  partitioning changes how NPP enters vegetation and soil carbon pools.
+
+source_anchor:
+  primary_reference: "Sun et al. 2024, Global Change Biology"
+  local_note: >
+    Current coefficients are an explicit operational prior for building and
+    testing the pipeline. Before final manuscript numbers, replace them with
+    the exact coefficients and confidence intervals extracted from the paper
+    text/supplement or a digitized model table.
+  relationship: "fBNPP as a decreasing linear function of growing-season precipitation"
+
+precipitation_driver:
+  variable: precip_mm_growing_season
+  unit: mm growing-season-1
+  source: ERA5-Land historical; CMIP6 future after bias correction
+  valid_range_mm:
+    lower: 100
+    upper: 600
+  out_of_range_policy: clamp_to_valid_range
+
+dynamic_relationship:
+  equation: "fBNPP = clip(alpha + beta * P_gs_mm, f_min, f_max)"
+  alpha:
+    mean: 0.72
+    sd: 0.05
+    q05: 0.62
+    q50: 0.72
+    q95: 0.82
+    unit: fraction
+  beta:
+    mean: -0.0006
+    sd: 0.0002
+    q05: -0.00095
+    q50: -0.0006
+    q95: -0.00025
+    unit: fraction mm-1
+  f_min: 0.15
+  f_max: 0.85
+
+fixed_reference:
+  fBNPP:
+    mean: 0.55
+    q05: 0.45
+    q50: 0.55
+    q95: 0.65
+    unit: fraction
+  purpose: "Sensitivity baseline: fixed belowground allocation versus precipitation-responsive allocation"
+
+carbon_allocation:
+  npp_unit: kgC m-2 yr-1
+  bnpp: "BNPP = fBNPP * NPP"
+  anpp: "ANPP = (1 - fBNPP) * NPP"
+  output_unit: kgC m-2 yr-1
+
+uncertainty:
+  distribution_family: truncated_normal
+  monte_carlo_parameters:
+    - alpha
+    - beta
+    - fixed_reference.fBNPP
+  correlation_between_alpha_beta: not_set
+  final_required_action: "Replace operational prior with extracted Sun et al. coefficient covariance if available."

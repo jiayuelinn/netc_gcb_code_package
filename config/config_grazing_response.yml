@@ -1,0 +1,178 @@
+version: 2026-05-07
+purpose: 'Phase 5.3 grazing-response configuration for translating grazing pressure
+  into soil-carbon-stock change. This is an H2 module and must be combined later with
+  H1 carbon gains and H3 livestock emissions before any NetC claim.
+
+  '
+primary_reference:
+  citation_note: "User supplied an alternate title/authorship, but the DOI 10.1038/s41558-024-01957-9 corresponds to Historical impacts of grazing on carbon stocks and climate mitigation opportunities; this config keeps the DOI-matched title."
+  citation: Ren S., Terrer C., Li J., Cao Y., Yang S., Liu D. 2024. Historical
+    impacts of grazing on carbon stocks and climate mitigation opportunities.
+    Nature Climate Change 14:380-386.
+  doi: 10.1038/s41558-024-01957-9
+  url: https://www.nature.com/articles/s41558-024-01957-9
+  dataset_citation: Ren, Shuai. 2024. Data and code for "Historical impacts of
+    grazing on carbon stocks and climate mitigation opportunities". figshare.
+    Dataset.
+  dataset_doi: 10.6084/m9.figshare.21972521.v2
+  extraction_status: effect-size table downloaded from Figshare v2; class/depth LRR
+    summaries generated. Final closeout on 2026-05-10 keeps the empirical
+    light/moderate/heavy class bridge as the manuscript screening rule; exact
+    published nonlinear coefficients are optional enhancement, not a blocker.
+response_variable:
+  primary: soil carbon stock change
+  model_scale_options:
+  - LRR = ln(SCS_grazed / SCS_control)
+  - percent_change = 100 * (exp(LRR) - 1)
+  - absolute_loss_kgC_m2 = baseline_SCS_kgC_m2 * max(0, -percent_change / 100)
+  selected_initial_route: percent_change converted to absolute SCS loss
+  final_model_option: "For current closeout, use the empirical Ren et al. class/depth effect-size bridge. Quadratic meta-regression for GI response remains an optional future enhancement if exact coefficients and 95% CI are extracted."
+annualization:
+  status: added_for_0518_manuscript_audit
+  interpretation: Ren et al. class response is treated as a SOC stock difference, then annualized for NetC accounting.
+  formula: SOC_loss_annual = SCS * abs(R_grazing) * 44/12 / T_response
+  main_response_years: 20
+  sensitivity_response_years:
+  - 10
+  - 20
+  - 30
+  boundary: annualized SOC stock deficit for regional accounting; not a directly observed annual SOC flux.
+grazing_intensity:
+  ren_definition: proportion of aboveground biomass consumed
+  local_proxy: sheep unit per grassland km2
+  local_class_config: config_grazing_intensity_thresholds.yml
+  bridge_rule_current: local sheep-unit intensity is mapped to light/moderate/heavy
+    classes using project thresholds. This class bridge is locked as the current
+    closeout screening rule.
+  bridge_rule_final_options:
+  - "Calibrate sheep-unit/km2 directly to biomass-consumption fraction and evaluate the Ren quadratic LRR function."
+  - "Use local sheep-unit/km2 classes as light/moderate/heavy proxies and apply class/depth effect-size distributions."
+  - "Fit a quadratic LRR emulator to local SU density after defining a defensible SU-to-GI transformation."
+  mapping_status: 'Local sheep-unit intensity is not the same unit as Ren et al.''s
+    biomass-consumption GI. For current closeout, light/moderate/heavy classes
+    are used as the final screening bridge; a direct consumption-fraction
+    calibration is optional future refinement.
+
+    '
+mechanistic_direction:
+  nonlinearity: soil carbon tends to increase then decrease with grazing intensity
+  high_risk_conditions:
+  - heavy grazing
+  - warmer climate
+  - low or vulnerable baseline soil carbon stabilization
+  modifiers:
+  - mean annual or growing-season temperature
+  - precipitation / aridity
+  - soil C:N or available proxy soil properties
+  - soil depth, topsoil 0-30 cm vs subsoil 30-100 cm
+  - baseline SCS
+quadratic_meta_regression_final_lock:
+  topsoil_depth: "0-30 cm"
+  subsoil_depth: "30-100 cm"
+  required_fields:
+  - intercept
+  - linear_gi_coefficient
+  - quadratic_gi_coefficient
+  - coefficient_se_or_covariance
+  - lower_95ci
+  - upper_95ci
+  - model_scope_and_covariates
+  status: "optional future enhancement; not required for 2026-05-10 closeout because class/depth effect-size route is locked as the screening rule"
+working_prior_percent_change_not_final:
+  basis: 'Screening prior anchored to Ren et al. effect-size data and the local
+    light/moderate/heavy grazing-intensity bridge. Use for current closeout;
+    replace only if an optional quadratic GI emulator is later adopted.
+
+    '
+  topsoil_0_30cm:
+    light:
+      distribution: triangular
+      low: -5.0
+      mode: 0.0
+      high: 5.0
+    moderate:
+      distribution: triangular
+      low: -12.0
+      mode: -5.0
+      high: 2.0
+    heavy:
+      distribution: triangular
+      low: -25.0
+      mode: -15.0
+      high: -5.0
+  one_meter_0_100cm:
+    light:
+      distribution: triangular
+      low: -6.0
+      mode: -1.0
+      high: 5.0
+    moderate:
+      distribution: triangular
+      low: -15.0
+      mode: -8.0
+      high: 0.0
+    heavy:
+      distribution: triangular
+      low: -30.0
+      mode: -17.0
+      high: -6.0
+guardrails:
+- Do not interpret class-level screening priors as exact published quadratic Ren et al. coefficients.
+- For the current closeout, the local sheep-unit to light/moderate/heavy class bridge is the locked screening bridge.
+- SOC loss is a carbon-stock term in tC or kgC m-2, not tCO2e.
+ren2024_effect_size_summary:
+  raw_effect_size_csv: data_raw/literature/ren2024/effect_size.csv
+  readme: data_raw/literature/ren2024/readme_effect_size.txt
+  by_class_depth: outputs/checks/phase5_ren2024_effect_size_by_class_depth.csv
+  by_class_overall: outputs/checks/phase5_ren2024_effect_size_by_class_overall.csv
+effect_size_driven_percent_change_initial:
+  topsoil_0_30cm:
+    light:
+      n: 259
+      weighted_mean_lrr: -0.09979088839053724
+      weighted_mean_percent_change: -9.49733501706599
+      p05_percent_change: -27.95013231663703
+      p95_percent_change: 35.8347571831886
+      status: derived from Ren et al. Figshare effect-size table; use as empirical
+        class sensitivity, not final nonlinear emulator
+    moderate:
+      n: 343
+      weighted_mean_lrr: -0.06422951721103491
+      weighted_mean_percent_change: -6.221026405640551
+      p05_percent_change: -26.162432058043294
+      p95_percent_change: 43.642611633105055
+      status: derived from Ren et al. Figshare effect-size table; use as empirical
+        class sensitivity, not final nonlinear emulator
+    heavy:
+      n: 433
+      weighted_mean_lrr: -0.16119518507718955
+      weighted_mean_percent_change: -14.887407218658543
+      p05_percent_change: -47.92457634518372
+      p95_percent_change: 40.91105870041376
+      status: derived from Ren et al. Figshare effect-size table; use as empirical
+        class sensitivity, not final nonlinear emulator
+  one_meter_0_100cm:
+    light:
+      n: 88
+      weighted_mean_lrr: -0.01596198217258808
+      weighted_mean_percent_change: -1.5835264850893926
+      p05_percent_change: -51.42085439741131
+      p95_percent_change: 25.738940177613003
+      status: derived from Ren et al. Figshare effect-size table; use as empirical
+        class sensitivity, not final nonlinear emulator
+    moderate:
+      n: 66
+      weighted_mean_lrr: -0.1502600284672645
+      weighted_mean_percent_change: -13.951580305503587
+      p05_percent_change: -43.167680369205044
+      p95_percent_change: 43.19999111609367
+      status: derived from Ren et al. Figshare effect-size table; use as empirical
+        class sensitivity, not final nonlinear emulator
+    heavy:
+      n: 140
+      weighted_mean_lrr: -0.19842127668034784
+      weighted_mean_percent_change: -17.997567676360116
+      p05_percent_change: -71.55091108483325
+      p95_percent_change: 31.15755465760892
+      status: derived from Ren et al. Figshare effect-size table; use as empirical
+        class sensitivity, not final nonlinear emulator

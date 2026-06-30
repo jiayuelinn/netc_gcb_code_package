@@ -1,0 +1,54 @@
+version: 2026-05-07
+purpose: >
+  Phase 4.5 configuration for converting grassland productivity into
+  aboveground and belowground carbon-input and vegetation-carbon-stock
+  placeholders. This module supports H1 only; NetC requires later offsets
+  from grazing SOC loss and livestock CH4/N2O emissions.
+
+source_units:
+  mod17_npp:
+    variable: "NPP"
+    unit: "kgC m-2 yr-1"
+    carbon_conversion_factor: 1.0
+    note: "MOD17 NPP is already carbon mass, so no dry-matter-to-carbon conversion is applied."
+  gpp:
+    status: "not_used_in_current_route"
+    reason: "Downloaded MOD17A3HGF annual product provides NPP but not GPP."
+
+allocation:
+  anpp_formula: "ANPP = NPP * (1 - fBNPP)"
+  bnpp_formula: "BNPP = NPP * fBNPP"
+  fbnpp_config: "config_fbnpp.yml"
+  retained_scenarios:
+    - "fixed_fbnpp"
+    - "dynamic_fbnpp_working_prior"
+
+biomass_carbon_fraction:
+  role: "Only used if a future biomass dry-matter product is introduced."
+  distribution: triangular_placeholder
+  low: 0.45
+  mode: 0.475
+  high: 0.50
+  status: "not applied to MOD17 NPP because NPP is already kgC"
+
+vegetation_stock_turnover:
+  role: >
+    Working-prior residence-time parameters for turning annual ANPP/BNPP
+    carbon input into vegetation carbon stock proxies. These are placeholders
+    until local literature values or calibration targets are fixed.
+  aboveground_residence_time_year:
+    distribution: triangular_placeholder
+    low: 0.5
+    mode: 1.0
+    high: 1.5
+  belowground_residence_time_year:
+    distribution: triangular_placeholder
+    low: 1.0
+    mode: 2.0
+    high: 3.0
+  status: "structure fixed; not final inference coefficients"
+
+guardrails:
+  - "Do not add tC and tCO2e directly; use uncertainty_config.yml unit convention."
+  - "Vegetation carbon allocation is an H1 component only."
+  - "Net climate benefit requires subtracting grazing SOC loss and livestock CH4/N2O climate impact."
